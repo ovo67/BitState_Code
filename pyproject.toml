@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bitstate"
+version = "0.1.0"
+description = "Reference implementation and language-modeling benchmarks for BitState"
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.6,<3",
+    "numpy>=1.26,<3",
+    "transformers>=4.57,<6",
+    "tokenizers>=0.22,<0.23",
+    "huggingface-hub>=0.34,<2",
+    "pyarrow>=16",
+]
+
+[tool.setuptools.packages.find]
+include = ["bitstate"]
+
+[tool.setuptools.package-data]
+bitstate = ["tokenizers/*.json"]
