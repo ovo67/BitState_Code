@@ -18,6 +18,10 @@ To reconstruct the vocabularies from source, run `python prepare_data.py --rebui
 ## Train and evaluate
 
 ```bash
+# Train and evaluate Table 1 on both datasets.
+python train.py --table-1
+python evaluate.py --table-1
+
 # Train and evaluate every model in one dataset and budget.
 python train.py --dataset wikitext103 --budget 8_2
 python evaluate.py --dataset wikitext103 --budget 8_2
@@ -34,6 +38,23 @@ python evaluate.py --context
 ```
 
 Omit a selector or pass `all` to run every applicable recipe. Budgets are named `<storage Mbit>_<millions of training targets>` and use decimal units.
+
+Table 1 includes BitState and all eleven baselines below at `8_2`, `32_8`, and `128_32` on both datasets. All models use the same prepared token streams within each dataset. Use `--model` to select one row.
+
+| Paper model | `--model` |
+| --- | --- |
+| BitState | `bitstate` |
+| BitNet 1-bit | `bitnet_1bit` |
+| BitNet b1.58 | `bitnet_b158` |
+| MatMul-free LM | `matmul_free` |
+| Binary Normalized LM | `binary_normalized` |
+| Transformer | `transformer` |
+| GRU | `gru` |
+| SSM | `ssm` |
+| Mamba-3 SISO | `mamba3` |
+| PTQ 16-bit | `ptq16` |
+| PTQ 8-bit | `ptq8` |
+| PTQ 4-bit | `ptq4` |
 
 | Budget | Exact training targets |
 | --- | ---: |

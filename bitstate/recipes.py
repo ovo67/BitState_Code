@@ -81,6 +81,11 @@ SHAPES = {
 }
 
 BF16_MODELS = {"mamba3", "matmul_free", "binary_normalized"}
+TABLE_1_BUDGETS = ("8_2", "32_8", "128_32")
+TABLE_1_MODELS = (
+    "bitstate", "bitnet_1bit", "bitnet_b158", "matmul_free", "binary_normalized",
+    "transformer", "gru", "ssm", "mamba3", "ptq16", "ptq8", "ptq4",
+)
 CONTEXT_MODELS = ("bitstate", "gru", "ssm", "mamba3", "matmul_free",
                   "bitnet_b158", "rope_fp32", "rope_fp16")
 MODELS = ("bitstate", *SHAPES, "rope_fp32", "rope_fp16")
@@ -165,14 +170,19 @@ def recipe(dataset, budget, model):
                   batch, steps, decay, floor, decoder=decoder, legacy_bitnet=legacy)
 
 
-def recipes(dataset="all", budget="all", model="all", *, context=False) -> Iterator[Recipe]:
-    settings = ("32_8",) if context and budget == "all" else (BUDGETS if budget == "all" else (budget,))
-    families = (CONTEXT_MODELS if context else MODELS) if model == "all" else (model,)
+def recipes(dataset="all", budget="all", model="all", *, context=False, table_1=False) -> Iterator[Recipe]:
+    settings, families = BUDGETS, MODELS
+    if context:
+        settings, families = ("32_8",), CONTEXT_MODELS
+    elif table_1:
+        settings, families = TABLE_1_BUDGETS, TABLE_1_MODELS
+    if budget != "all":
+        settings = (budget,) if budget in settings else ()
+    if model != "all":
+        families = (model,) if model in families else ()
     for name in CORPORA if dataset == "all" else (dataset,):
         for setting in settings:
             for family in families:
-                if context and (setting != "32_8" or family not in CONTEXT_MODELS):
-                    continue
                 if family == "ptq1" and setting != "8_2":
                     continue
                 if family.startswith("rope") and setting != "32_8":
