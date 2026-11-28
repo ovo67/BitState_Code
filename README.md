@@ -22,6 +22,10 @@ To reconstruct the vocabularies from source, run `python prepare_data.py --rebui
 python train.py --table-1
 python evaluate.py --table-1
 
+# Train and evaluate the 20M and 40M target points in Figure 3(b).
+python train.py --figure-3b
+python evaluate.py --figure-3b
+
 # Train and evaluate every model in one dataset and budget.
 python train.py --dataset wikitext103 --budget 8_2
 python evaluate.py --dataset wikitext103 --budget 8_2
@@ -55,6 +59,8 @@ Table 1 includes BitState and all eleven baselines below at `8_2`, `32_8`, and `
 | PTQ 16-bit | `ptq16` |
 | PTQ 8-bit | `ptq8` |
 | PTQ 4-bit | `ptq4` |
+
+`--figure-3b` runs BitState, BitNet 1-bit, BitNet b1.58, MatMul-free LM, Binary Normalized LM, Transformer, GRU, SSM, and Mamba-3 SISO at `32_20` and `32_40` on both datasets. The figure's 8M-target point is covered by `--table-1 --budget 32_8`. Select a budget directly to include its Appendix D PTQ results.
 
 | Budget | Exact training targets |
 | --- | ---: |

@@ -303,6 +303,7 @@ def main(operation):
     parser.add_argument("--dry-run", action="store_true", help="Inspect recipes and storage without training or loading data")
     scope = parser.add_mutually_exclusive_group()
     scope.add_argument("--table-1", action="store_true", help="Select the models and budgets in Table 1")
+    scope.add_argument("--figure-3b", action="store_true", help="Select the 32 Mbit / 20M and 40M runs in Figure 3(b)")
     if operation == "evaluate":
         parser.add_argument("--split", choices=("valid", "test"), default="valid")
         parser.add_argument("--checkpoint", type=Path, help="Evaluate a specific completed checkpoint for one recipe")
@@ -310,7 +311,10 @@ def main(operation):
         scope.add_argument("--context", action="store_true", help="Run the 1,025-token validation protocol in Appendix F")
     args = parser.parse_args()
     context = getattr(args, "context", False)
-    jobs = list(recipes(args.dataset, args.budget, args.model, context=context, table_1=args.table_1))
+    jobs = list(recipes(
+        args.dataset, args.budget, args.model, context=context, table_1=args.table_1,
+        figure_3b=args.figure_3b,
+    ))
     if not jobs:
         parser.error("No paper recipes match the selected dataset, budget and model")
     if args.dry_run:
