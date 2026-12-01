@@ -8,12 +8,12 @@ Use Python 3.10 or later on Linux with a CUDA GPU that supports BF16. The refere
 
 ```bash
 python -m pip install -e .
-python prepare_data.py
+HF_HUB_DISABLE_XET=1 python prepare_data.py
 ```
 
 Preparation downloads the original TinyStories text files and WikiText-103 Raw parquet files at fixed revisions. It applies the supplied GPT-2 byte-level BPE tokenizers and verifies each little-endian uint16 stream against the experiment's SHA-256. Prepared files are stored in `data/<dataset>/`. The two validation streams contain 5,712,638 and 333,857 next-token targets, respectively. [TinyStories](https://huggingface.co/datasets/roneneldan/TinyStories/tree/f54c09fd23315a6f9c86f9dc80f725de7d8f9c64) · [WikiText-103 Raw](https://huggingface.co/datasets/Salesforce/wikitext/tree/b08601e04326c79dfdd32d625aee71d232d685c3/wikitext-103-raw-v1)
 
-To reconstruct the vocabularies from source, run `python prepare_data.py --rebuild-tokenizer`. It starts with the first 4,999 regular GPT-2 BPE entries and places EOS at the last ID. Pruning retains observed tokens, their merge dependencies, all byte symbols, and EOS. TinyStories uses the union of the training and validation token types (4,842 entries). WikiText-103 uses the training split (4,932 entries). [GPT-Neo tokenizer assets](https://huggingface.co/EleutherAI/gpt-neo-125M/tree/21def0189f5705e2521767faed922f1f15e7d7db)
+To reconstruct the vocabularies from source, add `--rebuild-tokenizer` to the preparation command. It starts with the first 4,999 regular GPT-2 BPE entries and places EOS at the last ID. Pruning retains observed tokens, their merge dependencies, all byte symbols, and EOS. TinyStories uses the union of the training and validation token types (4,842 entries). WikiText-103 uses the training split (4,932 entries). [GPT-Neo tokenizer assets](https://huggingface.co/EleutherAI/gpt-neo-125M/tree/21def0189f5705e2521767faed922f1f15e7d7db)
 
 ## Train and evaluate
 
