@@ -1,68 +1,32 @@
 # BitState: Language Modeling with Binary Parameters and Discrete States
 
-Reference implementation of BitState and the matched-budget language-modeling benchmarks on TinyStories and WikiText-103. The release covers validation NLL for Table 1 and Tables 9 and 11, the training-target sweep in Figure 3b, and the context-length comparison in Figure 3c and Table 15.
+Code for the paper by Shiguang Wu and Quanming Yao. [arXiv:2612.01664](https://arxiv.org/abs/2612.01664)
 
 ## Setup
 
-Use Python 3.10 or later on Linux with a CUDA GPU that supports BF16. The reference environment uses PyTorch 2.6.0 with CUDA 12.4, Triton 3.2.0, Transformers 5.5.0, and Tokenizers 0.22.2.
+Use Python 3.10 or later on Linux and a CUDA GPU with BF16 support. We tested with PyTorch 2.6.0 (CUDA 12.4), Triton 3.2.0, Transformers 5.5.0, and Tokenizers 0.22.2.
 
 ```bash
 python -m pip install -e .
 HF_HUB_DISABLE_XET=1 python prepare_data.py
 ```
 
-Preparation downloads the original TinyStories text files and WikiText-103 Raw parquet files at fixed revisions. It applies the supplied GPT-2 byte-level BPE tokenizers and verifies each little-endian uint16 stream against the experiment's SHA-256. Prepared files are stored in `data/<dataset>/`. The two validation streams contain 5,712,638 and 333,857 next-token targets, respectively. [TinyStories](https://huggingface.co/datasets/roneneldan/TinyStories/tree/f54c09fd23315a6f9c86f9dc80f725de7d8f9c64) · [WikiText-103 Raw](https://huggingface.co/datasets/Salesforce/wikitext/tree/b08601e04326c79dfdd32d625aee71d232d685c3/wikitext-103-raw-v1)
+The preparation script downloads TinyStories and WikiText-103 Raw at fixed revisions and writes the token streams to `data/`. It checks each stream against the SHA-256 hash from our experiments. [TinyStories](https://huggingface.co/datasets/roneneldan/TinyStories/tree/f54c09fd23315a6f9c86f9dc80f725de7d8f9c64) · [WikiText-103 Raw](https://huggingface.co/datasets/Salesforce/wikitext/tree/b08601e04326c79dfdd32d625aee71d232d685c3/wikitext-103-raw-v1)
 
-To reconstruct the vocabularies from source, add `--rebuild-tokenizer` to the preparation command. It starts with the first 4,999 regular GPT-2 BPE entries and places EOS at the last ID. Pruning retains observed tokens, their merge dependencies, all byte symbols, and EOS. TinyStories uses the union of the training and validation token types (4,842 entries). WikiText-103 uses the training split (4,932 entries). [GPT-Neo tokenizer assets](https://huggingface.co/EleutherAI/gpt-neo-125M/tree/21def0189f5705e2521767faed922f1f15e7d7db)
+The vocabularies are included. To rebuild them, add `--rebuild-tokenizer`. We prune a 5,000-token GPT-2 BPE vocabulary using the training and validation splits for TinyStories (4,842 tokens) and the training split for WikiText-103 (4,932 tokens). [Source tokenizer](https://huggingface.co/EleutherAI/gpt-neo-125M/tree/21def0189f5705e2521767faed922f1f15e7d7db)
 
-## Train and evaluate
+## Running the experiments
+
+For a single run, pass a dataset, budget, and model. This example trains the 8 Mbit BitState model on WikiText-103.
 
 ```bash
-# Train and evaluate Table 1 on both datasets.
-python train.py --table-1
-python evaluate.py --table-1
-
-# Train and evaluate the 20M and 40M target points in Figure 3(b).
-python train.py --figure-3b
-python evaluate.py --figure-3b
-
-# Train and evaluate every model in one dataset and budget.
-python train.py --dataset wikitext103 --budget 8_2
-python evaluate.py --dataset wikitext103 --budget 8_2
-
-# Train and evaluate a single recipe.
-python train.py --dataset tinystories --budget 32_8 --model bitstate
-python evaluate.py --dataset tinystories --budget 32_8 --model bitstate
-
-# Inspect all recipes and storage counts without loading data or using a GPU.
-python train.py --dry-run
-
-# Score Appendix F with the 32_8 checkpoints.
-python evaluate.py --context
+python train.py --dataset wikitext103 --budget 8_2 --model bitstate
+python evaluate.py --dataset wikitext103 --budget 8_2 --model bitstate
 ```
 
-Omit a selector or pass `all` to run every applicable recipe. Budgets are named `<storage Mbit>_<millions of training targets>` and use decimal units.
+Use `tinystories` or `wikitext103` for `--dataset`. A budget such as `32_20` means 32 Mbit of parameter storage and about 20 million next-token targets.
 
-Table 1 includes BitState and all eleven baselines below at `8_2`, `32_8`, and `128_32` on both datasets. All models use the same prepared token streams within each dataset. Use `--model` to select one row.
-
-| Paper model | `--model` |
-| --- | --- |
-| BitState | `bitstate` |
-| BitNet 1-bit | `bitnet_1bit` |
-| BitNet b1.58 | `bitnet_b158` |
-| MatMul-free LM | `matmul_free` |
-| Binary Normalized LM | `binary_normalized` |
-| Transformer | `transformer` |
-| GRU | `gru` |
-| SSM | `ssm` |
-| Mamba-3 SISO | `mamba3` |
-| PTQ 16-bit | `ptq16` |
-| PTQ 8-bit | `ptq8` |
-| PTQ 4-bit | `ptq4` |
-
-`--figure-3b` runs BitState, BitNet 1-bit, BitNet b1.58, MatMul-free LM, Binary Normalized LM, Transformer, GRU, SSM, and Mamba-3 SISO at `32_20` and `32_40` on both datasets. The figure's 8M-target point is covered by `--table-1 --budget 32_8`. Select a budget directly to include its Appendix D PTQ results.
-
-| Budget | Exact training targets |
+| Budget | Training targets |
 | --- | ---: |
 | `8_2` | 1,999,488 |
 | `32_8` | 7,999,984 |
@@ -70,6 +34,40 @@ Table 1 includes BitState and all eleven baselines below at `8_2`, `32_8`, and `
 | `32_40` | 39,999,920 |
 | `128_32` | 31,999,936 |
 
-Training samples 128-token windows using model seed 1 and data seed 1234. Results are stored in `runs/<dataset>/<budget>/<model>/`. Re-running training resumes from the latest saved optimizer state or skips a finished recipe. The endpoint checkpoint is `latest.pt`. Each PTQ recipe trains its own FP32 source Transformer and exports its packed weights at the end of training.
+The available model names are `bitstate`, `transformer`, `gru`, `ssm`, `mamba3`, `bitnet_1bit`, `bitnet_b158`, `matmul_free`, `binary_normalized`, `ptq16`, `ptq8`, `ptq4`, `ptq1`, `rope_fp32`, and `rope_fp16`. Leaving out `--model` runs every model for the selected setting. Add `--dry-run` to see which configurations and storage counts a command selects.
 
-Evaluation writes `valid.json` with target-weighted NLL in nats, perplexity, accuracy, and the counted deployment bits. The default 128-token windows overlap by one token so each validation target is scored once. `--context` uses 1,025-token windows and writes per-position, 32-position-bin, and segment NLL to `valid-context.json`. Use `--batch-size` to fit evaluation to available memory or `--checkpoint` to point a single recipe at an original experiment checkpoint. WikiText-103 also supports `--split test`.
+### Results in the paper
+
+```bash
+# Table 1, both datasets and all three storage budgets
+python train.py --table-1
+python evaluate.py --table-1
+
+# Figure 3(b), the 20M and 40M points at 32 Mbit
+python train.py --figure-3b
+python evaluate.py --figure-3b
+
+# Figure 3(c), including the RoPE runs at 32 Mbit / 8M
+python train.py --budget 32_8
+python evaluate.py --context
+```
+
+The 8M point in Figure 3(b) comes from Table 1. For the PTQ results in Appendix D, select a budget directly. Each PTQ run trains a separate FP32 source Transformer before quantizing it.
+
+Training uses 128-token windows, model seed 1, and data seed 1234. Each run saves its checkpoints in `runs/<dataset>/<budget>/<model>/`. Re-run the same training command to resume an interrupted run.
+
+Evaluation reads `latest.pt` and writes NLL, perplexity, accuracy, and storage bits to `valid.json`. Use `--split test` for the WikiText-103 test set, `--checkpoint` to specify another checkpoint for a single run, or `--batch-size` to adjust memory use. The context evaluation writes `valid-context.json` with NLL by prefix length and the 32-position bins used in Figure 3(c).
+
+## Citation
+
+```bibtex
+@misc{wu2026bitstatelanguagemodelingbinary,
+  title         = {{BitState}: Language Modeling with Binary Parameters and Discrete States},
+  author        = {Wu, Shiguang and Yao, Quanming},
+  year          = {2026},
+  eprint        = {2612.01664},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.LG},
+  url           = {https://arxiv.org/abs/2612.01664}
+}
+```
